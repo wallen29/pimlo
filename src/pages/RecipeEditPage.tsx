@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, saveRecipe } from '../db';
+import { db, getCategories, saveRecipe } from '../db';
 import type { CatalogEntry, Ingredient, Recipe } from '../domain/types';
 import { ingredientKey } from '../domain/normalize';
-import { CATEGORIES } from '../domain/types';
 import { UNIT_CHOICES, type Unit } from '../domain/units';
 import { parseIngredientLines, parseQuantity } from '../domain/parseIngredient';
 import { resizePhoto } from '../photo';
@@ -81,6 +80,7 @@ export default function RecipeEditPage() {
   const navigate = useNavigate();
   const existing = useLiveQuery(async () => (id ? ((await db.recipes.get(id)) ?? null) : null), [id]);
   const knownNames = useLiveQuery(() => db.catalog.orderBy('label').toArray(), []);
+  const categories = useLiveQuery(getCategories, []);
 
   const [loaded, setLoaded] = useState(id === undefined);
   const [title, setTitle] = useState('');
@@ -242,7 +242,7 @@ export default function RecipeEditPage() {
             <span>Catégorie</span>
             <select value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value="">—</option>
-              {CATEGORIES.map((c) => (
+              {[...(categories ?? []), ...(category && !categories?.includes(category) ? [category] : [])].map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>

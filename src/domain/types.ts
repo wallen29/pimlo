@@ -45,7 +45,8 @@ export interface ExtraItem {
   aisle: string;
 }
 
-export const CATEGORIES = ['Entrée', 'Plat', 'Dessert', 'Accompagnement', 'Petit-déjeuner', 'Boisson', 'Autre'];
+/** Default recipe categories; the user can rename, reorder, add and delete them in Réglages. */
+export const CATEGORIES = ['Apéritif', 'Entrée', 'Plat', 'Accompagnement', 'Dessert', 'Petit-déjeuner', 'Boisson'];
 
 export const DEFAULT_AISLES = [
   'Fruits et légumes',

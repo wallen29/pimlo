@@ -1,9 +1,80 @@
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, getAisles, setAisles } from '../db';
+import { db, deleteCategory, getAisles, getCategories, renameCategory, setAisles, setCategories } from '../db';
 import { exportBackup, importBackup, mergeRecipes } from '../backup';
 import { FALLBACK_AISLE } from '../domain/types';
 import { Header, Icon } from '../components/ui';
+
+function CategoriesEditor() {
+  const categories = useLiveQuery(getCategories, []);
+  const recipes = useLiveQuery(() => db.recipes.toArray(), []);
+  const [newCat, setNewCat] = useState('');
+  if (!categories || !recipes) return null;
+  const count = (c: string) => recipes.filter((r) => r.category === c).length;
+
+  const move = (i: number, delta: number) => {
+    const j = i + delta;
+    if (j < 0 || j >= categories.length) return;
+    const next = [...categories];
+    [next[i], next[j]] = [next[j], next[i]];
+    setCategories(next);
+  };
+
+  return (
+    <section>
+      <h3>Catégories de recettes</h3>
+      <p className="muted small">Elles servent à filtrer tes recettes. Renommer une catégorie met à jour ses recettes ; la supprimer garde les recettes, sans catégorie.</p>
+      <ul className="aisles">
+        {categories.map((c, i) => (
+          <li key={c}>
+            <input
+              defaultValue={c}
+              aria-label={`Nom de la catégorie ${c}`}
+              onBlur={(e) => {
+                const clean = e.target.value.trim();
+                if (clean && clean !== c && !categories.includes(clean)) renameCategory(categories, c, clean);
+                else e.target.value = c;
+              }}
+            />
+            <span className="count" aria-label={`${count(c)} recettes`}>
+              {count(c)}
+            </span>
+            <button className="icon-btn tiny" aria-label="Monter" disabled={i === 0} onClick={() => move(i, -1)}>
+              <Icon name="up" size={16} />
+            </button>
+            <button className="icon-btn tiny" aria-label="Descendre" disabled={i === categories.length - 1} onClick={() => move(i, 1)}>
+              <Icon name="down" size={16} />
+            </button>
+            <button
+              className="icon-btn tiny"
+              aria-label={`Supprimer ${c}`}
+              onClick={() => {
+                const n = count(c);
+                if (n === 0 || window.confirm(`Supprimer « ${c} » ? Ses ${n} recette(s) seront gardées, sans catégorie.`)) deleteCategory(categories, c);
+              }}
+            >
+              <Icon name="trash" size={16} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="extra-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const clean = newCat.trim();
+          if (clean && !categories.includes(clean)) setCategories([...categories, clean]);
+          setNewCat('');
+        }}
+      >
+        <input value={newCat} onChange={(e) => setNewCat(e.target.value)} placeholder="Nouvelle catégorie" aria-label="Nouvelle catégorie" />
+        <button className="btn small" type="submit" disabled={!newCat.trim()}>
+          Ajouter
+        </button>
+      </form>
+    </section>
+  );
+}
 
 function AislesEditor({ aisles }: { aisles: string[] }) {
   const [newAisle, setNewAisle] = useState('');
@@ -200,6 +271,7 @@ export default function SettingsPage() {
     <>
       <Header title="Réglages" large />
       <main className="page settings">
+        <CategoriesEditor />
         <AislesEditor aisles={aisles} />
         <CatalogEditor aisles={aisles} />
         <ImportSection />

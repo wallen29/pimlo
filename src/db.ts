@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { CatalogEntry, ExtraItem, PlanEntry, Recipe } from './domain/types';
-import { DEFAULT_AISLES } from './domain/types';
+import { CATEGORIES, DEFAULT_AISLES } from './domain/types';
 import { ingredientKey, capitalize } from './domain/normalize';
 import { guessAisle } from './domain/guessAisle';
 import { parseIngredientLines } from './domain/parseIngredient';
@@ -40,6 +40,31 @@ export async function getAisles(): Promise<string[]> {
 
 export async function setAisles(aisles: string[]): Promise<void> {
   await db.settings.put({ key: 'aisles', value: aisles });
+}
+
+export async function getCategories(): Promise<string[]> {
+  const row = await db.settings.get('categories');
+  return (row?.value as string[] | undefined) ?? CATEGORIES;
+}
+
+export async function setCategories(categories: string[]): Promise<void> {
+  await db.settings.put({ key: 'categories', value: categories });
+}
+
+/** Rename a category everywhere, recipes included. */
+export async function renameCategory(categories: string[], old: string, name: string): Promise<void> {
+  await db.transaction('rw', db.settings, db.recipes, async () => {
+    await setCategories(categories.map((c) => (c === old ? name : c)));
+    await db.recipes.where('category').equals(old).modify({ category: name });
+  });
+}
+
+/** Delete a category; its recipes are kept, just without a category. */
+export async function deleteCategory(categories: string[], old: string): Promise<void> {
+  await db.transaction('rw', db.settings, db.recipes, async () => {
+    await setCategories(categories.filter((c) => c !== old));
+    await db.recipes.where('category').equals(old).modify({ category: undefined });
+  });
 }
 
 /** Remember every ingredient name of a recipe, with a first guess of its aisle. */

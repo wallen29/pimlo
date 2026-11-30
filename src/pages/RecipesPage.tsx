@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../db';
+import { db, getCategories } from '../db';
 import type { Recipe } from '../domain/types';
 import { ingredientKey } from '../domain/normalize';
 import { EmptyState, Header, Icon } from '../components/ui';
@@ -43,7 +43,38 @@ export default function RecipesPage() {
   const recipes = useLiveQuery(() => db.recipes.orderBy('title').toArray(), []);
   const plan = useLiveQuery(() => db.plan.toArray(), []);
   const plannedIds = new Set(plan?.map((p) => p.recipeId));
-  const filtered = recipes?.filter((r) => matches(r, query)) ?? [];
+  const categories = useLiveQuery(getCategories, []);
+  const [category, setCategory] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('pimlo.category');
+    } catch {
+      return null;
+    }
+  });
+  const pickCategory = (c: string | null) => {
+    setCategory(c);
+    try {
+      if (c) localStorage.setItem('pimlo.category', c);
+      else localStorage.removeItem('pimlo.category');
+    } catch {
+      /* private mode: the filter just isn't remembered */
+    }
+  };
+
+  const NONE = '__none__';
+  const countOf = (c: string) => recipes?.filter((r) => (c === NONE ? !r.category : r.category === c)).length ?? 0;
+  // Chips: the user's categories that have recipes, plus any category a recipe still uses, plus "Sans catégorie".
+  const used = new Set(recipes?.map((r) => r.category).filter(Boolean) as string[]);
+  const chips = [
+    ...(categories ?? []).filter((c) => used.has(c)),
+    ...[...used].filter((c) => !categories?.includes(c)),
+    ...(countOf(NONE) > 0 && used.size > 0 ? [NONE] : []),
+  ];
+  const active = category && chips.includes(category) ? category : null;
+  const filtered =
+    recipes?.filter(
+      (r) => matches(r, query) && (!active || (active === NONE ? !r.category : r.category === active)),
+    ) ?? [];
 
   return (
     <>
@@ -67,6 +98,18 @@ export default function RecipesPage() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
+        {chips.length > 1 && (
+          <div className="chips" role="tablist" aria-label="Catégories">
+            <button role="tab" aria-selected={!active} className={!active ? 'chip active' : 'chip'} onClick={() => pickCategory(null)}>
+              Toutes <span>{recipes?.length}</span>
+            </button>
+            {chips.map((c) => (
+              <button key={c} role="tab" aria-selected={active === c} className={active === c ? 'chip active' : 'chip'} onClick={() => pickCategory(c)}>
+                {c === NONE ? 'Sans catégorie' : c} <span>{countOf(c)}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {recipes && recipes.length === 0 && (
           <EmptyState title="Aucune recette pour l'instant">
             <Link to="/recette/nouvelle" className="btn primary">
@@ -75,7 +118,7 @@ export default function RecipesPage() {
           </EmptyState>
         )}
         {recipes && recipes.length > 0 && filtered.length === 0 && (
-          <EmptyState title={`Rien ne correspond à « ${query} »`} />
+          <EmptyState title={query ? `Rien ne correspond à « ${query} »` : 'Aucune recette dans cette catégorie'} />
         )}
         <div className="recipe-grid">
           {filtered.map((r) => (
