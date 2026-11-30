@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, saveRecipe } from '../db';
-import type { Ingredient, Recipe } from '../domain/types';
+import type { CatalogEntry, Ingredient, Recipe } from '../domain/types';
+import { ingredientKey } from '../domain/normalize';
 import { CATEGORIES } from '../domain/types';
 import { UNIT_CHOICES, type Unit } from '../domain/units';
 import { parseIngredientLines, parseQuantity } from '../domain/parseIngredient';
@@ -37,6 +38,43 @@ function toIngredient(row: Row): Ingredient | null {
   return { name, quantity: hasQty ? q : undefined, unit: hasQty ? (row.unit === '' ? 'piece' : row.unit) : '' };
 }
 
+/** Known ingredients matching what is being typed, shown as tappable chips under the field. */
+function Suggestions({
+  typed,
+  catalog,
+  onPick,
+}: {
+  typed: string;
+  catalog: CatalogEntry[];
+  onPick: (label: string) => void;
+}) {
+  const q = ingredientKey(typed);
+  if (!q) return null;
+  const matches = catalog
+    .filter((c) => c.key !== q && c.key.includes(q))
+    .sort((a, b) => Number(!a.key.startsWith(q)) - Number(!b.key.startsWith(q)) || a.label.localeCompare(b.label, 'fr'))
+    .slice(0, 6);
+  if (matches.length === 0) return null;
+  return (
+    <div className="suggestions" role="listbox" aria-label="Ingrédients connus">
+      {matches.map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          role="option"
+          aria-selected="false"
+          className="suggestion"
+          // Keep the focus in the field, so the tap isn't lost to a blur.
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onPick(c.label)}
+        >
+          {c.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function RecipeEditPage() {
   const params = useParams();
   const id = params.id ? Number(params.id) : undefined;
@@ -56,6 +94,7 @@ export default function RecipeEditPage() {
   const [source, setSource] = useState('');
   const [notes, setNotes] = useState('');
   const [photo, setPhoto] = useState<Blob | undefined>();
+  const [focusedUid, setFocusedUid] = useState<number | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [error, setError] = useState('');
@@ -163,7 +202,7 @@ export default function RecipeEditPage() {
           </p>
         )}
 
-        <label className="field">
+        <label className="field title-field">
           <span>Titre</span>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Gratin dauphinois" autoFocus={!id} />
         </label>
@@ -238,11 +277,6 @@ export default function RecipeEditPage() {
               </button>
             </div>
           )}
-          <datalist id="ingredient-names">
-            {knownNames?.map((c) => (
-              <option key={c.key} value={c.label} />
-            ))}
-          </datalist>
           <div className="ing-rows">
             {rows.map((row, i) => (
               <div className="ing-row" key={row.uid}>
@@ -268,8 +302,10 @@ export default function RecipeEditPage() {
                 </select>
                 <input
                   className="ing-name"
-                  list="ingredient-names"
-                  placeholder={i === rows.length - 1 ? 'Ajouter un ingrédient' : 'Ingrédient'}
+                  autoComplete="off"
+                  onFocus={() => setFocusedUid(row.uid)}
+                  onBlur={() => setFocusedUid((u) => (u === row.uid ? null : u))}
+                  placeholder={i === rows.length - 1 ? '+ Ingrédient' : 'Ingrédient'}
                   aria-label="Ingrédient"
                   value={row.name}
                   onChange={(e) => updateRow(row.uid, { name: e.target.value })}
@@ -283,6 +319,13 @@ export default function RecipeEditPage() {
                       <Icon name="close" size={16} />
                     </button>
                   </div>
+                )}
+                {focusedUid === row.uid && (
+                  <Suggestions
+                    typed={row.name}
+                    catalog={knownNames ?? []}
+                    onPick={(label) => updateRow(row.uid, { name: label })}
+                  />
                 )}
               </div>
             ))}
