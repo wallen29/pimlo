@@ -3,9 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { seedIfEmpty } from './db';
-import '@fontsource-variable/fraunces/opsz.css';
-import '@fontsource-variable/fraunces/opsz-italic.css';
-import '@fontsource-variable/inter/index.css';
+import '@fontsource-variable/manrope/index.css';
 import './styles.css';
 
 registerSW({ immediate: true });
