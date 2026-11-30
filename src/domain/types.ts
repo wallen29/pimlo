@@ -1,0 +1,64 @@
+import type { Unit } from './units';
+
+export interface Ingredient {
+  name: string;
+  /** Absent for "sel, poivre" style ingredients. */
+  quantity?: number;
+  unit: Unit;
+}
+
+export interface Recipe {
+  id?: number;
+  title: string;
+  servings: number;
+  ingredients: Ingredient[];
+  steps: string[];
+  prepMinutes?: number;
+  cookMinutes?: number;
+  category?: string;
+  tags: string[];
+  photo?: Blob;
+  source?: string;
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** One known ingredient name and the aisle it lives in. Keyed by normalized name. */
+export interface CatalogEntry {
+  key: string;
+  label: string;
+  aisle: string;
+}
+
+/** A recipe picked for the week, with the number of people to cook for. */
+export interface PlanEntry {
+  id?: number;
+  recipeId: number;
+  servings: number;
+}
+
+/** A shopping item not coming from a recipe (lessive, papier toilette...). */
+export interface ExtraItem {
+  id?: number;
+  label: string;
+  aisle: string;
+}
+
+export const CATEGORIES = ['Entrée', 'Plat', 'Dessert', 'Accompagnement', 'Petit-déjeuner', 'Boisson', 'Autre'];
+
+export const DEFAULT_AISLES = [
+  'Fruits et légumes',
+  'Boucherie et poissonnerie',
+  'Crèmerie et fromages',
+  'Épicerie salée',
+  'Épicerie sucrée',
+  'Conserves',
+  'Surgelés',
+  'Boulangerie',
+  'Boissons',
+  'Hygiène et entretien',
+  'Divers',
+];
+
+export const FALLBACK_AISLE = 'Divers';
