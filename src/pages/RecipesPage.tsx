@@ -22,8 +22,7 @@ function RecipeCard({ recipe, planned }: { recipe: Recipe; planned: boolean }) {
   return (
     <Link to={`/recette/${recipe.id}`} className="recipe-card">
       <div className={photo ? 'cover' : 'cover placeholder'} aria-hidden="true">
-        {photo ? <img src={photo} alt="" /> : <span>{recipe.title}</span>}
-        {planned && <span className="cover-badge">Cette semaine</span>}
+        {photo ? <img src={photo} alt="" /> : <span>{recipe.title.charAt(0).toUpperCase()}</span>}
       </div>
       <div className="recipe-card-body">
         {recipe.category && <p className="overline">{recipe.category}</p>}
@@ -33,6 +32,7 @@ function RecipeCard({ recipe, planned }: { recipe: Recipe; planned: boolean }) {
             .filter(Boolean)
             .join('  ·  ')}
         </p>
+        {planned && <span className="planned">Cette semaine</span>}
       </div>
     </Link>
   );
