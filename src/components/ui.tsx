@@ -1,19 +1,40 @@
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 
-export function Header({ title, back, action }: { title: string; back?: boolean; action?: ReactNode }) {
+export function Header({
+  title,
+  back,
+  action,
+  large,
+  overline,
+}: {
+  title: string;
+  back?: boolean;
+  action?: ReactNode;
+  /** Big serif title under the bar, for the main tabs. */
+  large?: boolean;
+  overline?: string;
+}) {
   const navigate = useNavigate();
   return (
-    <header className="header">
-      {back ? (
-        <button className="icon-btn" aria-label="Retour" onClick={() => navigate(-1)}>
-          <Icon name="back" />
-        </button>
-      ) : (
-        <span className="header-spacer" />
+    <header className={large ? 'header large' : 'header'}>
+      <div className="header-bar">
+        {back ? (
+          <button className="icon-btn" aria-label="Retour" onClick={() => navigate(-1)}>
+            <Icon name="back" />
+          </button>
+        ) : (
+          <span className="brand">Pimlo</span>
+        )}
+        {!large && <h1 className="header-title">{title}</h1>}
+        <div className="header-action">{action}</div>
+      </div>
+      {large && (
+        <div className="header-large">
+          {overline && <p className="overline">{overline}</p>}
+          <h1>{title}</h1>
+        </div>
       )}
-      <h1>{title}</h1>
-      <div className="header-action">{action}</div>
     </header>
   );
 }
@@ -65,7 +86,7 @@ const ICONS: Record<string, string> = {
 
 export function Icon({ name, size = 22 }: { name: keyof typeof ICONS | string; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={ICONS[name]} />
     </svg>
   );

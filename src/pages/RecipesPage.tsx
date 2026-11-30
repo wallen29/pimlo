@@ -20,18 +20,19 @@ function RecipeCard({ recipe, planned }: { recipe: Recipe; planned: boolean }) {
   const photo = useObjectUrl(recipe.photo);
   const minutes = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
   return (
-    <Link to={`/recette/${recipe.id}`} className="card recipe-card">
-      <div className="thumb" aria-hidden="true">
-        {photo ? <img src={photo} alt="" /> : <span>{recipe.title.charAt(0).toUpperCase()}</span>}
+    <Link to={`/recette/${recipe.id}`} className="recipe-card">
+      <div className={photo ? 'cover' : 'cover placeholder'} aria-hidden="true">
+        {photo ? <img src={photo} alt="" /> : <span>{recipe.title}</span>}
+        {planned && <span className="cover-badge">Cette semaine</span>}
       </div>
       <div className="recipe-card-body">
-        <strong>{recipe.title}</strong>
-        <span className="muted">
-          {[recipe.category, `${recipe.ingredients.length} ingrédients`, minutes ? `${minutes} min` : null]
+        {recipe.category && <p className="overline">{recipe.category}</p>}
+        <h2>{recipe.title}</h2>
+        <p className="meta-line">
+          {[`${recipe.servings} pers.`, `${recipe.ingredients.length} ingrédients`, minutes ? `${minutes} min` : null]
             .filter(Boolean)
-            .join(' · ')}
-        </span>
-        {planned && <span className="pill">Dans la semaine</span>}
+            .join('  ·  ')}
+        </p>
       </div>
     </Link>
   );
@@ -47,7 +48,9 @@ export default function RecipesPage() {
   return (
     <>
       <Header
-        title="Pimlo"
+        title="Mes recettes"
+        large
+        overline={recipes ? `${recipes.length} recette${recipes.length > 1 ? 's' : ''}` : undefined}
         action={
           <Link to="/recette/nouvelle" className="icon-btn primary" aria-label="Nouvelle recette">
             <Icon name="plus" />
@@ -74,7 +77,7 @@ export default function RecipesPage() {
         {recipes && recipes.length > 0 && filtered.length === 0 && (
           <EmptyState title={`Rien ne correspond à « ${query} »`} />
         )}
-        <div className="list">
+        <div className="recipe-grid">
           {filtered.map((r) => (
             <RecipeCard key={r.id} recipe={r} planned={plannedIds.has(r.id!)} />
           ))}

@@ -48,12 +48,28 @@ export default function RecipeDetailPage() {
       />
       <main className="page detail">
         {photo && <img className="hero" src={photo} alt="" />}
+        {recipe.category && <p className="overline">{recipe.category}</p>}
         <h2 className="title">{recipe.title}</h2>
-        <p className="muted meta">
-          {recipe.category && <span>{recipe.category}</span>}
-          {recipe.prepMinutes ? <span>Préparation {recipe.prepMinutes} min</span> : null}
-          {recipe.cookMinutes ? <span>Cuisson {recipe.cookMinutes} min</span> : null}
-        </p>
+        {(recipe.prepMinutes || recipe.cookMinutes) && (
+          <dl className="facts">
+            {recipe.prepMinutes ? (
+              <div>
+                <dt>Préparation</dt>
+                <dd>{recipe.prepMinutes} min</dd>
+              </div>
+            ) : null}
+            {recipe.cookMinutes ? (
+              <div>
+                <dt>Cuisson</dt>
+                <dd>{recipe.cookMinutes} min</dd>
+              </div>
+            ) : null}
+            <div>
+              <dt>Ingrédients</dt>
+              <dd>{recipe.ingredients.length}</dd>
+            </div>
+          </dl>
+        )}
         {recipe.tags.length > 0 && (
           <div className="tags">
             {recipe.tags.map((t) => (
@@ -64,7 +80,7 @@ export default function RecipeDetailPage() {
           </div>
         )}
 
-        <div className="plan-box card">
+        <div className="plan-box">
           <Stepper value={people} onChange={setServings} label="Nombre de personnes" />
           <button
             className={inPlan && planEntry.servings === people ? 'btn' : 'btn primary'}

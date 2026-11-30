@@ -160,7 +160,7 @@ export default function SettingsPage() {
   if (!aisles) return null;
   return (
     <>
-      <Header title="Réglages" />
+      <Header title="Réglages" large />
       <main className="page settings">
         <AislesEditor aisles={aisles} />
         <CatalogEditor aisles={aisles} />

@@ -37,7 +37,11 @@ export default function WeekPage() {
 
   return (
     <>
-      <Header title="Ma semaine" />
+      <Header
+        title="Ma semaine"
+        large
+        overline={entries.length ? `${entries.length} recette${entries.length > 1 ? 's' : ''} au menu` : 'Rien au menu'}
+      />
       <main className="page">
         {entries.length === 0 && (
           <EmptyState title="Aucune recette choisie">
@@ -93,7 +97,7 @@ export default function WeekPage() {
               {extras.map((x) => (
                 <li key={x.id}>
                   <span>
-                    {x.label} <small className="muted">· {x.aisle}</small>
+                    {x.label.charAt(0).toUpperCase() + x.label.slice(1)} <small className="muted">· {x.aisle}</small>
                   </span>
                   <button className="icon-btn tiny" aria-label={`Retirer ${x.label}`} onClick={() => db.extras.delete(x.id!)}>
                     <Icon name="close" size={16} />

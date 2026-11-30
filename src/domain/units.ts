@@ -45,21 +45,21 @@ export const UNITS: Record<Exclude<Unit, ''>, UnitInfo> = {
 
 /** Options shown in the unit picker, in a sensible order. */
 export const UNIT_CHOICES: { value: Unit; label: string }[] = [
-  { value: 'piece', label: 'pièce(s)' },
+  { value: 'piece', label: 'pièce' },
   { value: 'g', label: 'g' },
   { value: 'kg', label: 'kg' },
   { value: 'ml', label: 'ml' },
   { value: 'cl', label: 'cl' },
   { value: 'l', label: 'l' },
-  { value: 'cac', label: 'c. à café' },
-  { value: 'cas', label: 'c. à soupe' },
-  { value: 'gousse', label: 'gousse(s)' },
-  { value: 'pincee', label: 'pincée(s)' },
-  { value: 'botte', label: 'botte(s)' },
-  { value: 'sachet', label: 'sachet(s)' },
-  { value: 'boite', label: 'boîte(s)' },
-  { value: 'tranche', label: 'tranche(s)' },
-  { value: '', label: '(sans quantité)' },
+  { value: 'cac', label: 'c. à c.' },
+  { value: 'cas', label: 'c. à s.' },
+  { value: 'gousse', label: 'gousse' },
+  { value: 'pincee', label: 'pincée' },
+  { value: 'botte', label: 'botte' },
+  { value: 'sachet', label: 'sachet' },
+  { value: 'boite', label: 'boîte' },
+  { value: 'tranche', label: 'tranche' },
+  { value: '', label: '—' },
 ];
 
 export function familyOf(unit: Unit): Family {

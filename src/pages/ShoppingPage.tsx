@@ -20,7 +20,9 @@ export default function ShoppingPage() {
   return (
     <>
       <Header
-        title="Courses"
+        title="Liste de courses"
+        large
+        overline={all.length ? `${all.length - done} article${all.length - done > 1 ? 's' : ''} à prendre` : undefined}
         action={
           done > 0 ? (
             <button className="btn ghost small" onClick={() => db.checked.clear()}>
@@ -45,7 +47,7 @@ export default function ShoppingPage() {
                 {done} / {all.length}
               </span>
             </div>
-            {done === all.length && <p className="all-done">Tout est dans le panier 🎉</p>}
+            {done === all.length && <p className="all-done">Tout est dans le panier.</p>}
             {sections.map((section) => {
               // Checked items sink to the bottom of their aisle.
               const lines = [...section.lines].sort((a, b) => Number(checked.has(a.id)) - Number(checked.has(b.id)));
