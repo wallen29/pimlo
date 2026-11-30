@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, getAisles, setAisles } from '../db';
-import { exportBackup, importBackup } from '../backup';
+import { exportBackup, importBackup, mergeRecipes } from '../backup';
 import { FALLBACK_AISLE } from '../domain/types';
 import { Header, Icon } from '../components/ui';
 
@@ -105,6 +105,44 @@ function CatalogEditor({ aisles }: { aisles: string[] }) {
   );
 }
 
+function ImportSection() {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState('');
+  return (
+    <section>
+      <h3>Importer des recettes</h3>
+      <p className="muted small">Ajoute les recettes d'un fichier Pimlo à celles déjà présentes. Rien n'est effacé, et une recette déjà présente n'est pas ajoutée deux fois.</p>
+      <button className="btn primary" onClick={() => fileInput.current?.click()}>
+        Choisir un fichier…
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        hidden
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (!file) return;
+          try {
+            const { added, skipped } = await mergeRecipes(file);
+            const parts = [];
+            if (added.length) parts.push(`Ajouté : ${added.join(', ')}.`);
+            if (skipped.length) parts.push(`Déjà présent : ${skipped.join(', ')}.`);
+            setMessage(parts.join(' ') || 'Aucune recette dans ce fichier.');
+          } catch (err) {
+            setMessage(err instanceof Error ? err.message : 'Fichier illisible.');
+          }
+        }}
+      />
+      {message && (
+        <p className="small" role="status">
+          {message}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function BackupSection() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
@@ -129,7 +167,7 @@ function BackupSection() {
           Télécharger une sauvegarde
         </button>
         <button className="btn ghost" onClick={() => fileInput.current?.click()}>
-          Restaurer…
+          Tout restaurer…
         </button>
       </div>
       <input
@@ -164,6 +202,7 @@ export default function SettingsPage() {
       <main className="page settings">
         <AislesEditor aisles={aisles} />
         <CatalogEditor aisles={aisles} />
+        <ImportSection />
         <BackupSection />
         <p className="muted small center">Pimlo v{__APP_VERSION__}</p>
       </main>

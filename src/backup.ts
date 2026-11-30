@@ -1,5 +1,6 @@
-import { db, getAisles, setAisles } from './db';
-import type { Recipe } from './domain/types';
+import { db, getAisles, saveRecipe, setAisles } from './db';
+import { ingredientKey } from './domain/normalize';
+import type { CatalogEntry, Recipe } from './domain/types';
 
 const FORMAT = 'pimlo-backup';
 const VERSION = 1;
@@ -58,4 +59,56 @@ export async function importBackup(file: File): Promise<number> {
     if (Array.isArray(data.aisles)) await setAisles(data.aisles);
   });
   return recipes.length;
+}
+
+export interface MergeResult {
+  added: string[];
+  skipped: string[];
+}
+
+/**
+ * Add the recipes of a Pimlo file to the ones already on the phone, without deleting anything.
+ * A recipe whose title already exists is skipped, so importing the same file twice is harmless.
+ */
+export async function mergeRecipes(file: File): Promise<MergeResult> {
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch {
+    throw new Error("Ce fichier n'est pas un fichier Pimlo.");
+  }
+  if (data?.format !== FORMAT || !Array.isArray(data.recipes)) {
+    throw new Error("Ce fichier n'est pas un fichier Pimlo.");
+  }
+  const existing = new Set((await db.recipes.toArray()).map((r) => ingredientKey(r.title)));
+  const result: MergeResult = { added: [], skipped: [] };
+
+  // Aisles chosen in the file are kept for ingredients the phone doesn't know yet.
+  if (Array.isArray(data.catalog)) {
+    for (const entry of data.catalog as CatalogEntry[]) {
+      if (entry?.key && !(await db.catalog.get(entry.key))) await db.catalog.put(entry);
+    }
+  }
+
+  for (const r of data.recipes as StoredRecipe[]) {
+    const key = ingredientKey(r.title ?? '');
+    if (!key || !Array.isArray(r.ingredients)) continue;
+    if (existing.has(key)) {
+      result.skipped.push(r.title);
+      continue;
+    }
+    await saveRecipe({
+      ...r,
+      id: undefined,
+      tags: r.tags ?? [],
+      steps: r.steps ?? [],
+      servings: r.servings || 1,
+      photo: r.photo ? await dataUrlToBlob(r.photo) : undefined,
+      createdAt: 0,
+      updatedAt: 0,
+    });
+    existing.add(key);
+    result.added.push(r.title);
+  }
+  return result;
 }
