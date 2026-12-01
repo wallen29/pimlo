@@ -1787,3 +1787,98 @@ textarea {
   gap: 8px;
   margin-bottom: 8px;
 }
+
+/* ---------- Best-before dates ---------- */
+.expiry {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.expiry.ok {
+  padding: 0 2px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.expiry.soon {
+  background: color-mix(in srgb, var(--warm) 16%, transparent);
+  color: var(--warm);
+}
+
+.expiry.past {
+  background: var(--danger);
+  color: #fff;
+}
+
+.pantry-name .expiry {
+  margin-left: 4px;
+}
+
+.use-soon {
+  margin: 0 0 24px;
+  padding: 4px 16px 6px;
+  border: 1px solid color-mix(in srgb, var(--warm) 35%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--warm) 6%, var(--surface));
+}
+
+.use-soon h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 4px;
+  font-size: 1.05rem;
+  color: var(--warm);
+}
+
+.use-soon ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.use-soon li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+}
+
+.use-soon li + li {
+  border-top: 1px solid var(--rule);
+}
+
+.expiry-field {
+  margin-top: 4px;
+}
+
+.expiry-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.expiry-input input {
+  flex: 1;
+}
+
+.expiry-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.expiry-shortcuts .chip {
+  min-height: 34px;
+  font-size: 0.82rem;
+}
+
+.cookable small.use-up {
+  font-weight: 600;
+  color: var(--warm);
+}

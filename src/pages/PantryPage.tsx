@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { addToPantry, db, getAisles, setPantryState } from '../db';
 import { ingredientKey } from '../domain/normalize';
-import { nextState, PANTRY_STATES, STAPLES, whatCanICook } from '../domain/pantry';
+import { expiringSoon, expiry, nextState, PANTRY_STATES, STAPLES, whatCanICook } from '../domain/pantry';
+import { addDays, today } from '../domain/week';
 import type { PantryItem } from '../domain/types';
 import { EmptyState, Header, Icon } from '../components/ui';
 import { Sheet } from '../components/Sheet';
@@ -11,6 +12,43 @@ import { Sheet } from '../components/Sheet';
 type Filter = 'all' | 'buy' | 'staples';
 
 const stateLabel = (item: PantryItem) => PANTRY_STATES.find((s) => s.value === item.state)!.label;
+
+function ExpiryBadge({ date, now }: { date?: string; now: string }) {
+  if (!date) return null;
+  const e = expiry(date, now);
+  return <span className={`expiry ${e.level}`}>{e.label}</span>;
+}
+
+function ExpiryField({ item }: { item: PantryItem }) {
+  const now = today();
+  const set = (expires?: string) => db.pantry.update(item.key, { expires });
+  const shortcuts: [string, string][] = [
+    ['+3 jours', addDays(now, 3)],
+    ['+1 semaine', addDays(now, 7)],
+    ['+1 mois', addDays(now, 30)],
+  ];
+  return (
+    <div className="field expiry-field">
+      <span>À consommer avant</span>
+      <div className="expiry-input">
+        <input type="date" value={item.expires ?? ''} min={addDays(now, -30)} onChange={(e) => set(e.target.value || undefined)} aria-label="Date de péremption" />
+        {item.expires && <ExpiryBadge date={item.expires} now={now} />}
+      </div>
+      <div className="expiry-shortcuts">
+        {shortcuts.map(([label, date]) => (
+          <button key={label} type="button" className={item.expires === date ? 'chip active' : 'chip'} onClick={() => set(date)}>
+            {label}
+          </button>
+        ))}
+        {item.expires && (
+          <button type="button" className="chip" onClick={() => set(undefined)}>
+            Sans date
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function AddForm({ known }: { known: { key: string; label: string }[] }) {
   const [label, setLabel] = useState('');
@@ -85,6 +123,7 @@ function ItemSheet({ item, aisles, onClose }: { item: PantryItem; aisles: string
         </span>
         <span className="switch" aria-hidden="true" />
       </button>
+      <ExpiryField item={item} />
       <label className="field">
         <span>Rayon</span>
         <select value={item.aisle} onChange={(e) => db.pantry.update(item.key, { aisle: e.target.value })}>
@@ -125,7 +164,9 @@ export default function PantryPage() {
   const sections = [...new Set(shown.map((p) => p.aisle))]
     .sort((a, b) => order(a) - order(b) || a.localeCompare(b, 'fr'))
     .map((aisle) => ({ aisle, items: shown.filter((p) => p.aisle === aisle).sort((a, b) => a.label.localeCompare(b.label, 'fr')) }));
-  const cookable = pantry.length ? whatCanICook(recipes, pantry).filter((c) => c.missing.length <= 3).slice(0, 5) : [];
+  const now = today();
+  const soon = expiringSoon(pantry, now);
+  const cookable = pantry.length ? whatCanICook(recipes, pantry, now).filter((c) => c.missing.length <= 3).slice(0, 5) : [];
   const open = pantry.find((p) => p.key === openKey);
 
   return (
@@ -148,6 +189,26 @@ export default function PantryPage() {
           </EmptyState>
         ) : (
           <>
+            {soon.length > 0 && (
+              <section className="use-soon">
+                <h3>
+                  <Icon name="clock" size={18} /> À consommer vite
+                </h3>
+                <ul>
+                  {soon.map((item) => (
+                    <li key={item.key}>
+                      <button className="pantry-name" onClick={() => setOpenKey(item.key)}>
+                        {item.label}
+                      </button>
+                      <ExpiryBadge date={item.expires} now={now} />
+                      <button className="btn small" onClick={() => setPantryState(item.key, 'out')}>
+                        Fini
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <div className="chips" role="tablist">
               {(
                 [
@@ -177,6 +238,7 @@ export default function PantryPage() {
                             <Icon name="star" size={14} />
                           </span>
                         )}
+                        <ExpiryBadge date={item.state === 'out' ? undefined : item.expires} now={now} />
                       </button>
                       <button
                         className={`state-pill ${item.state}`}
@@ -194,12 +256,13 @@ export default function PantryPage() {
             {cookable.length > 0 && (
               <section className="cookable">
                 <h3>Avec ce que tu as</h3>
-                <p className="muted small">Les recettes pour lesquelles il te manque le moins de choses.</p>
+                <p className="muted small">Les recettes pour lesquelles il te manque le moins de choses, celles qui finissent tes produits à consommer vite en premier.</p>
                 <ul>
-                  {cookable.map(({ recipe, missing }) => (
+                  {cookable.map(({ recipe, missing, useUp }) => (
                     <li key={recipe.id}>
                       <Link to={`/recette/${recipe.id}`}>
                         <strong>{recipe.title}</strong>
+                        {useUp.length > 0 && <small className="use-up">Utilise : {useUp.map((p) => p.label).join(', ')}</small>}
                         <small className={missing.length ? '' : 'ok'}>
                           {missing.length ? `Il manque : ${missing.join(', ')}` : 'Tout est là'}
                         </small>

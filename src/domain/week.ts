@@ -19,6 +19,11 @@ export function fromIso(iso: string): Date {
   return new Date(y, m - 1, d);
 }
 
+/** Whole days from `from` to `to` (negative when `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((fromIso(to).getTime() - fromIso(from).getTime()) / 86_400_000);
+}
+
 export function addDays(iso: string, n: number): string {
   const d = fromIso(iso);
   d.setDate(d.getDate() + n);

@@ -51,3 +51,24 @@ describe('cupboard and shopping list', () => {
     expect(r[0].missing).toEqual(['sel']);
   });
 });
+
+describe('best-before dates', () => {
+  it('labels how close a date is', async () => {
+    const { expiry } = await import('./pantry');
+    expect(expiry('2026-11-30', '2026-12-01').label).toBe('Périmé');
+    expect(expiry('2026-12-01', '2026-12-01').label).toBe("Aujourd'hui");
+    expect(expiry('2026-12-03', '2026-12-01')).toMatchObject({ level: 'soon', label: 'J-2' });
+    expect(expiry('2026-12-12', '2026-12-01')).toMatchObject({ level: 'ok', label: '12 déc.' });
+  });
+
+  it('puts recipes that use up products first', async () => {
+    const { whatCanICook, expiringSoon } = await import('./pantry');
+    const yaourt: PantryItem = { ...item('yaourt', 'stock'), expires: '2026-12-02' };
+    const gateau: Recipe = { ...mousse, id: 2, title: 'Gâteau au yaourt', ingredients: [{ name: 'yaourt', quantity: 1, unit: '' }, { name: 'farine', quantity: 200, unit: 'g' }] };
+    const pantry = [yaourt, item('chocolat noir', 'stock'), item('oeuf', 'stock'), item('sel', 'stock'), { ...item('lait', 'out'), expires: '2026-12-01' }];
+    expect(expiringSoon(pantry, '2026-12-01').map((p) => p.key)).toEqual(['yaourt']);
+    const r = whatCanICook([mousse, gateau], pantry, '2026-12-01');
+    expect(r[0].recipe.title).toBe('Gâteau au yaourt');
+    expect(r[0].useUp.map((p) => p.key)).toEqual(['yaourt']);
+  });
+});

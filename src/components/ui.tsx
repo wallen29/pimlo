@@ -95,12 +95,12 @@ export function Icon({ name, size = 22 }: { name: keyof typeof ICONS | string; s
   );
 }
 
-export function TabBar({ shoppingCount }: { shoppingCount: number }) {
+export function TabBar({ shoppingCount, pantryCount = 0 }: { shoppingCount: number; pantryCount?: number }) {
   const tabs = [
     { to: '/', label: 'Recettes', icon: 'book', end: true },
     { to: '/semaine', label: 'Planning', icon: 'calendar' },
     { to: '/courses', label: 'Courses', icon: 'cart', badge: shoppingCount },
-    { to: '/placard', label: 'Placard', icon: 'jar' },
+    { to: '/placard', label: 'Placard', icon: 'jar', badge: pantryCount },
     { to: '/reglages', label: 'Réglages', icon: 'settings' },
   ];
   return (

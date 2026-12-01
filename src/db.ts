@@ -143,8 +143,9 @@ export async function addToPantry(name: string, staple = false): Promise<void> {
   if (!known) await db.catalog.put({ key, label, aisle });
 }
 
+/** "Plus rien" also drops the date: there's nothing left to expire. */
 export async function setPantryState(key: string, state: PantryState): Promise<void> {
-  await db.pantry.update(key, { state, before: undefined });
+  await db.pantry.update(key, state === 'out' ? { state, before: undefined, expires: undefined } : { state, before: undefined });
 }
 
 /**
@@ -156,10 +157,15 @@ export async function toggleLine(id: string, key: string | undefined, isChecked:
     const item = key ? await db.pantry.get(key) : undefined;
     if (isChecked) {
       await db.checked.delete(id);
-      if (item?.before) await db.pantry.update(item.key, { state: item.before, before: undefined });
+      if (item?.before) {
+        await db.pantry.update(item.key, { state: item.before, before: undefined, expires: item.beforeExpires, beforeExpires: undefined });
+      }
     } else {
       await db.checked.put({ id });
-      if (item && item.state !== 'stock') await db.pantry.update(item.key, { state: 'stock', before: item.state });
+      if (item && item.state !== 'stock') {
+        // New pack bought: the old date no longer applies.
+        await db.pantry.update(item.key, { state: 'stock', before: item.state, expires: undefined, beforeExpires: item.expires });
+      }
     }
   });
 }
@@ -170,6 +176,7 @@ export async function clearChecked(): Promise<void> {
     await db.checked.clear();
     await db.pantry.toCollection().modify((p) => {
       delete p.before;
+      delete p.beforeExpires;
     });
   });
 }

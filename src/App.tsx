@@ -1,6 +1,8 @@
 import { HashRouter, Route, Routes } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
+import { expiringSoon } from './domain/pantry';
+import { today } from './domain/week';
 import { useShoppingList } from './useShoppingList';
 import { TabBar } from './components/ui';
 import RecipesPage from './pages/RecipesPage';
@@ -15,6 +17,8 @@ function Shell() {
   const sections = useShoppingList()?.sections;
   const checked = useLiveQuery(async () => new Set((await db.checked.toArray()).map((c) => c.id)), []);
   const remaining = sections && checked ? sections.flatMap((s) => s.lines).filter((l) => !checked.has(l.id)).length : 0;
+  const pantry = useLiveQuery(() => db.pantry.toArray(), []);
+  const expiring = pantry ? expiringSoon(pantry, today()).length : 0;
   return (
     <div className="app">
       <Routes>
@@ -28,7 +32,7 @@ function Shell() {
         <Route path="/reglages" element={<SettingsPage />} />
         <Route path="*" element={<RecipesPage />} />
       </Routes>
-      <TabBar shoppingCount={remaining} />
+      <TabBar shoppingCount={remaining} pantryCount={expiring} />
     </div>
   );
 }

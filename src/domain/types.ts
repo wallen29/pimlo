@@ -62,6 +62,10 @@ export interface PantryItem {
   staple?: boolean;
   /** State before it was checked in the shop, to undo an unchecking. */
   before?: PantryState;
+  /** Best-before date "YYYY-MM-DD" of the oldest pack, optional. */
+  expires?: string;
+  /** Date dropped when it was checked in the shop (the new pack has its own), to undo an unchecking. */
+  beforeExpires?: string;
 }
 
 /** Default recipe categories; the user can rename, reorder, add and delete them in Réglages. */
