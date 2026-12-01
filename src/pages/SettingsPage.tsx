@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, deleteCategory, getAisles, getCategories, renameCategory, setAisles, setCategories } from '../db';
-import { exportBackup, importBackup, mergeRecipes } from '../backup';
+import { downloadBackup, getBackupStatus, importBackup, mergeRecipes, shareBackup } from '../backup';
 import { FALLBACK_AISLE } from '../domain/types';
 import { Header, Icon } from '../components/ui';
 
@@ -217,27 +217,42 @@ function ImportSection() {
 function BackupSection() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState('');
-
-  const download = async () => {
-    const blob = await exportBackup();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `pimlo-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setMessage('Sauvegarde téléchargée.');
-  };
+  const status = useLiveQuery(getBackupStatus, []);
+  const last = status?.last
+    ? `Dernière sauvegarde : ${new Date(status.last).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}${
+        status.days ? ` (il y a ${status.days} jour${status.days > 1 ? 's' : ''})` : " (aujourd'hui)"
+      }.`
+    : 'Aucune sauvegarde pour le moment.';
 
   return (
     <section>
       <h3>Sauvegarde</h3>
-      <p className="muted small">Tes recettes sont stockées sur ce téléphone. Télécharge une sauvegarde de temps en temps, et pour changer de téléphone.</p>
+      <p className="muted small">
+        Tes recettes, ton planning et ton placard ne sont que sur ce téléphone. Envoie une copie sur Google Drive de temps en temps : si tu perds ou changes de
+        téléphone, tu pourras tout récupérer.
+      </p>
+      <p className={status?.remind ? 'small backup-last late' : 'small backup-last'}>{last}</p>
+      <button
+        className="btn primary block"
+        onClick={async () => {
+          const r = await shareBackup();
+          setMessage(r === 'shared' ? 'Sauvegarde envoyée.' : r === 'downloaded' ? 'Sauvegarde enregistrée dans Téléchargements.' : '');
+        }}
+      >
+        <Icon name="shield" size={18} /> Sauvegarder sur Drive…
+      </button>
+      <p className="muted small">Choisis « Drive » dans le menu qui s'ouvre, puis « Enregistrer ».</p>
       <div className="row">
-        <button className="btn" onClick={download}>
-          Télécharger une sauvegarde
+        <button
+          className="btn small"
+          onClick={async () => {
+            await downloadBackup();
+            setMessage('Sauvegarde enregistrée dans Téléchargements.');
+          }}
+        >
+          Dans Téléchargements
         </button>
-        <button className="btn ghost" onClick={() => fileInput.current?.click()}>
+        <button className="btn ghost small" onClick={() => fileInput.current?.click()}>
           Tout restaurer…
         </button>
       </div>
@@ -250,7 +265,7 @@ function BackupSection() {
           const file = e.target.files?.[0];
           e.target.value = '';
           if (!file) return;
-          if (!window.confirm('Remplacer toutes tes recettes par celles de la sauvegarde ?')) return;
+          if (!window.confirm('Remplacer toutes tes recettes, ton planning et ton placard par ceux de la sauvegarde ?')) return;
           try {
             const n = await importBackup(file);
             setMessage(`${n} recette${n > 1 ? 's' : ''} restaurée${n > 1 ? 's' : ''}.`);

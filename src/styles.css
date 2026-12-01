@@ -1882,3 +1882,42 @@ textarea {
   font-weight: 600;
   color: var(--warm);
 }
+
+/* ---------- Backup ---------- */
+.backup-reminder {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.backup-reminder > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.backup-reminder strong {
+  color: var(--ink);
+}
+
+.backup-reminder p {
+  margin: 2px 0 10px;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+
+.backup-reminder .row {
+  gap: 4px;
+}
+
+.backup-last {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.backup-last.late {
+  color: var(--warm);
+}

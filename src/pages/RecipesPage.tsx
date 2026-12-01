@@ -6,6 +6,7 @@ import type { Recipe } from '../domain/types';
 import { ingredientKey } from '../domain/normalize';
 import { EmptyState, Header, Icon } from '../components/ui';
 import { useObjectUrl } from '../useObjectUrl';
+import { BackupReminder } from '../components/BackupReminder';
 import { mondayOf, today } from '../domain/week';
 
 function matches(recipe: Recipe, query: string): boolean {
@@ -91,6 +92,7 @@ export default function RecipesPage() {
         }
       />
       <main className="page">
+        <BackupReminder />
         <label className="search">
           <Icon name="search" size={18} />
           <input

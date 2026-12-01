@@ -72,3 +72,16 @@ describe('best-before dates', () => {
     expect(r[0].useUp.map((p) => p.key)).toEqual(['yaourt']);
   });
 });
+
+describe('backup reminder', () => {
+  it('reminds when never saved or older than a month, unless put off', async () => {
+    const { backupStatus } = await import('../backup');
+    const now = Date.UTC(2026, 11, 1);
+    const day = 86_400_000;
+    expect(backupStatus(undefined, undefined, 3, now).remind).toBe(true);
+    expect(backupStatus(undefined, undefined, 0, now).remind).toBe(false);
+    expect(backupStatus(now - 10 * day, undefined, 3, now)).toMatchObject({ remind: false, days: 10 });
+    expect(backupStatus(now - 31 * day, undefined, 3, now).remind).toBe(true);
+    expect(backupStatus(now - 31 * day, now + day, 3, now).remind).toBe(false);
+  });
+});
