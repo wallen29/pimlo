@@ -9,9 +9,10 @@ import RecipeEditPage from './pages/RecipeEditPage';
 import WeekPage from './pages/WeekPage';
 import ShoppingPage from './pages/ShoppingPage';
 import SettingsPage from './pages/SettingsPage';
+import PantryPage from './pages/PantryPage';
 
 function Shell() {
-  const sections = useShoppingList();
+  const sections = useShoppingList()?.sections;
   const checked = useLiveQuery(async () => new Set((await db.checked.toArray()).map((c) => c.id)), []);
   const remaining = sections && checked ? sections.flatMap((s) => s.lines).filter((l) => !checked.has(l.id)).length : 0;
   return (
@@ -23,6 +24,7 @@ function Shell() {
         <Route path="/recette/:id/modifier" element={<RecipeEditPage />} />
         <Route path="/semaine" element={<WeekPage />} />
         <Route path="/courses" element={<ShoppingPage />} />
+        <Route path="/placard" element={<PantryPage />} />
         <Route path="/reglages" element={<SettingsPage />} />
         <Route path="*" element={<RecipesPage />} />
       </Routes>

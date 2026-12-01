@@ -49,6 +49,21 @@ export interface ExtraItem {
   aisle: string;
 }
 
+/** What's left of a product at home. */
+export type PantryState = 'stock' | 'low' | 'out';
+
+/** A product tracked in the cupboard. Keyed by normalized name, like the catalog. */
+export interface PantryItem {
+  key: string;
+  label: string;
+  aisle: string;
+  state: PantryState;
+  /** Basics (sel, huile…): never on the list while in stock. */
+  staple?: boolean;
+  /** State before it was checked in the shop, to undo an unchecking. */
+  before?: PantryState;
+}
+
 /** Default recipe categories; the user can rename, reorder, add and delete them in Réglages. */
 export const CATEGORIES = ['Apéritif', 'Entrée', 'Plat', 'Accompagnement', 'Dessert', 'Petit-déjeuner', 'Boisson'];
 

@@ -33,6 +33,7 @@ export async function exportBackup(): Promise<Blob> {
     recipes: stored,
     catalog: await db.catalog.toArray(),
     aisles: await getAisles(),
+    pantry: await db.pantry.toArray(),
   };
   return new Blob([JSON.stringify(data)], { type: 'application/json' });
 }
@@ -49,7 +50,7 @@ export async function importBackup(file: File): Promise<number> {
       photo: r.photo ? await dataUrlToBlob(r.photo) : undefined,
     })),
   );
-  await db.transaction('rw', [db.recipes, db.catalog, db.plan, db.checked, db.settings], async () => {
+  await db.transaction('rw', [db.recipes, db.catalog, db.plan, db.checked, db.settings, db.pantry], async () => {
     await db.recipes.clear();
     await db.catalog.clear();
     await db.plan.clear();
@@ -57,6 +58,10 @@ export async function importBackup(file: File): Promise<number> {
     await db.recipes.bulkPut(recipes);
     await db.catalog.bulkPut(data.catalog ?? []);
     if (Array.isArray(data.aisles)) await setAisles(data.aisles);
+    if (Array.isArray(data.pantry)) {
+      await db.pantry.clear();
+      await db.pantry.bulkPut(data.pantry);
+    }
   });
   return recipes.length;
 }

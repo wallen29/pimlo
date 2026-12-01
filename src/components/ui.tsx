@@ -82,6 +82,8 @@ const ICONS: Record<string, string> = {
   down: 'M6 9l6 6 6-6',
   close: 'M6 6l12 12M18 6 6 18',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  jar: 'M8 3.5h8M9 3.5v2.2A3.5 3.5 0 0 0 6 9.2v9.3A1.5 1.5 0 0 0 7.5 20h9a1.5 1.5 0 0 0 1.5-1.5V9.2a3.5 3.5 0 0 0-3-3.5V3.5M6 12h12M6 16.5h12',
+  star: 'M12 4l2.3 4.9 5.2.6-3.9 3.6 1 5.2L12 15.8l-4.6 2.5 1-5.2-3.9-3.6 5.2-.6z',
   camera: 'M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
 };
 
@@ -98,6 +100,7 @@ export function TabBar({ shoppingCount }: { shoppingCount: number }) {
     { to: '/', label: 'Recettes', icon: 'book', end: true },
     { to: '/semaine', label: 'Planning', icon: 'calendar' },
     { to: '/courses', label: 'Courses', icon: 'cart', badge: shoppingCount },
+    { to: '/placard', label: 'Placard', icon: 'jar' },
     { to: '/reglages', label: 'Réglages', icon: 'settings' },
   ];
   return (
