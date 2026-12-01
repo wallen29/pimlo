@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { addToPlan, db, deleteRecipe } from '../db';
+import { db, deleteRecipe, isCurrent } from '../db';
+import { fromIso, mondayOf, shortDay, today } from '../domain/week';
+import { PlanSheet } from '../components/PlanSheet';
 import { formatIngredientAmount } from '../domain/units';
 import { EmptyState, Header, Icon, Stepper } from '../components/ui';
 import { useObjectUrl } from '../useObjectUrl';
@@ -10,14 +12,16 @@ export default function RecipeDetailPage() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
   const recipe = useLiveQuery(async () => (await db.recipes.get(id)) ?? null, [id]);
-  const planEntry = useLiveQuery(() => db.plan.where('recipeId').equals(id).first(), [id]);
+  const upcoming = useLiveQuery(async () => {
+    const monday = mondayOf(today());
+    const list = (await db.plan.where('recipeId').equals(id).toArray()).filter((p) => isCurrent(p, monday));
+    return list.sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || (a.meal ?? '').localeCompare(b.meal ?? ''));
+  }, [id]);
   const photo = useObjectUrl(recipe?.photo);
   const [servings, setServings] = useState<number>();
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  useEffect(() => {
-    if (recipe && servings === undefined) setServings(planEntry?.servings ?? recipe.servings);
-  }, [recipe, planEntry, servings]);
+  const [planning, setPlanning] = useState(false);
+  const [planned, setPlanned] = useState<string>();
 
   if (recipe === undefined) return null; // loading
   if (recipe === null) {
@@ -33,7 +37,6 @@ export default function RecipeDetailPage() {
 
   const people = servings ?? recipe.servings;
   const factor = people / recipe.servings;
-  const inPlan = planEntry !== undefined;
 
   return (
     <>
@@ -82,15 +85,19 @@ export default function RecipeDetailPage() {
 
         <div className="plan-box">
           <Stepper value={people} onChange={setServings} label="Nombre de personnes" />
-          <button
-            className={inPlan && planEntry.servings === people ? 'btn' : 'btn primary'}
-            onClick={async () => {
-              await addToPlan(id, people);
-            }}
-          >
-            {inPlan ? (planEntry.servings === people ? '✓ Dans la semaine' : 'Mettre à jour') : 'Ajouter à la semaine'}
+          <button className="btn primary" onClick={() => setPlanning(true)}>
+            <Icon name="calendar" size={18} /> Planifier
           </button>
         </div>
+        {planned && <p className="plan-done" role="status">✓ Ajouté : {planned}</p>}
+        {upcoming && upcoming.length > 0 && (
+          <p className="plan-upcoming">
+            <Link to="/semaine">Prévu</Link> :{' '}
+            {upcoming
+              .map((p) => (p.date ? `${shortDay(p.date)} ${fromIso(p.date).getDate()} ${p.meal ?? ''}`.trim() : 'à placer'))
+              .join(' · ')}
+          </p>
+        )}
 
         <section>
           <h3>Ingrédients</h3>
@@ -161,6 +168,9 @@ export default function RecipeDetailPage() {
           )}
         </div>
       </main>
+      {planning && (
+        <PlanSheet recipe={recipe} servings={people} onClose={() => setPlanning(false)} onDone={setPlanned} />
+      )}
     </>
   );
 }

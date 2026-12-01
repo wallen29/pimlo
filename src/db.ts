@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import type { CatalogEntry, ExtraItem, PlanEntry, Recipe } from './domain/types';
 import { CATEGORIES, DEFAULT_AISLES } from './domain/types';
 import { ingredientKey, capitalize } from './domain/normalize';
+import type { Meal } from './domain/week';
 import { guessAisle } from './domain/guessAisle';
 import { parseIngredientLines } from './domain/parseIngredient';
 
@@ -31,6 +32,11 @@ db.version(1).stores({
   extras: '++id',
   checked: 'id',
   settings: 'key',
+});
+
+// v2: meals get a day and a meal (midi / soir) for the planning.
+db.version(2).stores({
+  plan: '++id, recipeId, date',
 });
 
 export async function getAisles(): Promise<string[]> {
@@ -96,11 +102,23 @@ export async function deleteRecipe(id: number): Promise<void> {
   });
 }
 
-/** Add a recipe to the week, or update its number of people if it is already there. */
-export async function addToPlan(recipeId: number, servings: number): Promise<void> {
-  const existing = await db.plan.where('recipeId').equals(recipeId).first();
-  if (existing) await db.plan.update(existing.id!, { servings });
-  else await db.plan.add({ recipeId, servings });
+/**
+ * Put a recipe in the planning. The same recipe can be planned several times (Monday and Thursday),
+ * but only once per meal: planning it again in the same slot just updates the number of people.
+ */
+export async function planRecipe(recipeId: number, servings: number, date?: string, meal?: Meal): Promise<void> {
+  const same = await db.plan
+    .where('recipeId')
+    .equals(recipeId)
+    .filter((p) => p.date === date && p.meal === meal)
+    .first();
+  if (same) await db.plan.update(same.id!, { servings });
+  else await db.plan.add({ recipeId, servings, date, meal });
+}
+
+/** Planning entries that count for shopping: from this week on, plus the ones without a day. */
+export function isCurrent(entry: PlanEntry, fromMonday: string): boolean {
+  return !entry.date || entry.date >= fromMonday;
 }
 
 /** First launch: one example recipe, so the app isn't empty. */

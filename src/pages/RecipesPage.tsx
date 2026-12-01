@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, getCategories } from '../db';
+import { db, getCategories, isCurrent } from '../db';
 import type { Recipe } from '../domain/types';
 import { ingredientKey } from '../domain/normalize';
 import { EmptyState, Header, Icon } from '../components/ui';
 import { useObjectUrl } from '../useObjectUrl';
+import { mondayOf, today } from '../domain/week';
 
 function matches(recipe: Recipe, query: string): boolean {
   const q = ingredientKey(query);
@@ -32,7 +33,7 @@ function RecipeCard({ recipe, planned }: { recipe: Recipe; planned: boolean }) {
             .filter(Boolean)
             .join('  ·  ')}
         </p>
-        {planned && <span className="planned">Cette semaine</span>}
+        {planned && <span className="planned">Au planning</span>}
       </div>
     </Link>
   );
@@ -42,7 +43,8 @@ export default function RecipesPage() {
   const [query, setQuery] = useState('');
   const recipes = useLiveQuery(() => db.recipes.orderBy('title').toArray(), []);
   const plan = useLiveQuery(() => db.plan.toArray(), []);
-  const plannedIds = new Set(plan?.map((p) => p.recipeId));
+  const thisMonday = mondayOf(today());
+  const plannedIds = new Set(plan?.filter((p) => isCurrent(p, thisMonday)).map((p) => p.recipeId));
   const categories = useLiveQuery(getCategories, []);
   const [category, setCategory] = useState<string | null>(() => {
     try {

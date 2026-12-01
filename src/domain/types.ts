@@ -1,4 +1,5 @@
 import type { Unit } from './units';
+import type { Meal } from './week';
 
 export interface Ingredient {
   name: string;
@@ -36,6 +37,9 @@ export interface PlanEntry {
   id?: number;
   recipeId: number;
   servings: number;
+  /** Local day "YYYY-MM-DD"; absent = picked for the week without a day yet ("À placer"). */
+  date?: string;
+  meal?: Meal;
 }
 
 /** A shopping item not coming from a recipe (lessive, papier toilette...). */
